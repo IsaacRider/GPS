@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------------------
+# Secrets - never commit these
+# ---------------------------------------------------------------------------
+# Your real Supabase URL, publishable key and APN go in this file:
+#   firmware/tracker/secrets.h
+# Copy firmware/tracker/secrets.example.h to secrets.h and fill it in.
+secrets.h
+
+# Environment files, if you add any later:
+.env
+.env.*
+!.env.example
+
+# Google service account and OAuth files:
+credentials.json
+token.json
+
+# Keys and certificates:
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Google Apps Script command-line tool (clasp) local config:
+.clasp.json
+.clasprc.json
+
+# ---------------------------------------------------------------------------
+# Build output and local tools
+# ---------------------------------------------------------------------------
+# Arduino build folders and binaries. Force-add a release binary if you want
+# to attach one to a GitHub release.
+build/
+*.bin
+*.elf
+*.map
+*.hex
+*.uf2
+.pio/
+
+# Node modules (installed by the database test harness):
+node_modules/
+
+# Freebuff workspace state:
+.freebuff/
+
+# Logs:
+*.log
+
+# ---------------------------------------------------------------------------
+# Operating system and editor files
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.history/
+*.swp
