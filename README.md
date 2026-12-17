@@ -369,7 +369,7 @@ Do these in order; each one tests a different link in the chain.
    online” email. Set `alert_hours` back to 24.
 7. **Enclosure** — print `hardware/box/gps_tracker_box.3mf` (BUILD section 4),
    then check that the GPS antenna faces up, nothing metal is above it, the
-   battery is secured, the cables are strain-relieved, and the snap lid closes
+   battery is secured, the cables are strain-relieved, and the hinged lid closes
    without pinching a wire. Then mount it.
 
 ---

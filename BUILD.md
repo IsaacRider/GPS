@@ -5,9 +5,11 @@ how to put it together. The firmware and online setup are in
 [README.md](README.md). This guide covers the hardware and points to the README
 for the software steps.
 
-The 3D-print box files are in `hardware/box/`. The box snaps together and
-needs no screws or other fasteners. Its sizes, print settings, and fit notes
-are in section 4.
+The 3D-print box files are in `hardware/box/`. The box is a hinged clamshell:
+the lid swings on a hinge along the back long side, and two finger-tab clasps
+on the front hold it shut. It needs no screws or other fasteners. It has the
+same zip-tie eyelets on the floor, ceiling, and both long side walls. Its
+sizes, print settings, and fit notes are in section 4.
 
 ---
 
@@ -25,7 +27,7 @@ are in section 4.
 
 | Part | Qty | File | Notes |
 | --- | --- | --- | --- |
-| Box base and snap lid | 1 set | `hardware/box/gps_tracker_box.3mf` | Two same-size outer shells, 63.5 × 127.0 × 19.05 mm each. The lid is full size, not a small cover. Base snap tongues stand inside the lid. No fasteners. See section 4. |
+| Box with hinged lid, clasps, and pin | 1 set | `hardware/box/gps_tracker_box.3mf` | Three printed parts: same-size `Base` and `Lid` shells (76.4 × 144.0 × 24.0 mm each) and a `Hinge pin`. Closed box is 88.6 × 144.0 × 48.0 mm with the hinge and finger tabs. 5-lug hinge on the back, 2 easy front clasps, 12 floor eyelets, and 16 side eyelets (all 28 use the same tab style). The inside fits an item 2.5 × 5 × 1.5 in with zip-tie room. No screws. See section 4. |
 
 ### Included with the Q425 board
 
@@ -45,11 +47,11 @@ The SIM card and the battery are **not** included with the board.
 
 | Item | Qty | Notes |
 | --- | --- | --- |
-| 3D-printing filament, PLA or PETG | about 40 g | One box set at 0.2 mm layers, 3 walls, and 20% infill. Print both halves in the same material. Slice the 3MF to check your printer's exact amount. |
+| 3D-printing filament, PLA or PETG | about 100 g | One box set (base, lid, and hinge pin) at 0.2 mm layers, 3 walls, and 20% infill in PLA. The thin walls and floors fill almost solid, so the set uses more plastic than its hollow shape suggests. Print all three parts in the same material. Slice the 3MF to check your printer's exact amount. |
 | Flexible hookup wire, 20–22 AWG | As needed | Red and black, about 10 cm. Only needed if the battery pack has no leads or the leads are too short. Do not solder to bare cell tabs. |
 | Heat-shrink tube | As needed | 2–3 mm size. Cover any soldered battery joints so they cannot short. |
 | Battery disconnect for a `V_BAT` pack | 1 | A 2-pin connector or inline switch rated for at least 2 A. Needed only if you use a pouch pack and want to turn it off; put it where you can reach it when the lid is open. The printed box has no switch hatch. See **Battery options** in section 2. |
-| Small cable ties (zip ties) | 6–12 | Up to 3.6 mm wide. Thread them through the 12 eyelets in the box to hold the battery, board, GPS patch, and cables. See section 4. |
+| Small cable ties (zip ties) | 8–16 | Up to 3.6 mm wide and 1.8 mm thick. Use the 12 floor eyelets and 16 side eyelets to hold the battery, board, GPS patch, and cables. Ties 250–300 mm long wrap around the 63.5 × 38.1 mm cross-section (for a side pair or a floor eyelet); a loop around the 127 mm length needs about 360–400 mm. Short ties work for cables. See section 4. |
 | Thin double-sided foam tape | As needed | Optional. Use it to stop the battery from sliding or to help hold the GPS patch. Do not cover the GPS ceramic face. |
 | Optional 1000 µF electrolytic capacitor | 1 | 10 V or higher. Fit across battery + and − near the board only if the board resets when the modem transmits. See README section 9. |
 
@@ -63,7 +65,7 @@ The SIM card and the battery are **not** included with the board.
 | Multimeter | Check battery voltage and polarity before you connect the pack. |
 | Soldering iron, solder, wire strippers, heat gun | Only if you wire a pouch pack to `V_BAT` and `GND`. Use a fine tip and keep the heat brief. |
 | Tweezers | For the small U.FL antenna plugs. The box needs no screws or other fasteners. |
-| 3D printer or print service | FDM printer with a 0.4 mm nozzle, PLA or PETG, and a bed at least 150 × 140 mm to print both halves together. A 130 × 130 mm bed can print one half at a time. See section 4. |
+| 3D printer or print service | FDM printer with a 0.4 mm nozzle, PLA or PETG, and a bed at least 200 × 155 mm to print all three parts together (layout footprint 188.2 × 144.0 mm). A bed at least 105 × 160 mm can print one shell at a time after you split the layout in your slicer. See section 4. |
 
 ### Online services
 
@@ -84,8 +86,8 @@ The SIM card and the battery are **not** included with the board.
 * A solar panel. It is not part of this build.
 * Any Arduino libraries. The sketch uses only the ESP32 core.
 * Soldered headers. The 2 × 16-pin headers included with the board are not needed.
-* Case screws, magnets, or other fasteners. The printed box snaps together; use
-  small cable ties for the parts inside.
+* Case screws, magnets, or other fasteners. The printed box has a hinged lid
+  and snap clasps; use small cable ties for the parts inside.
 
 ---
 
@@ -222,78 +224,111 @@ tracking and set the normal interval before you store or carry the tracker.
 
 ## 4. Box files
 
-The box is a two-piece snap-close case. The files are in `hardware/box/`:
+The box is a hinged clamshell with two easy front clasps and zip-tie eyelets on
+the floor, ceiling, and both long side walls. The lid swings open on a hinge
+along the back long side. The files are in `hardware/box/`:
 
 | File | What it is |
 | --- | --- |
-| `gps_tracker_box.3mf` | Print file with two objects, `Base` and `Lid`, laid out open-side up. |
-| `preview.png` | Picture of the closed box and the print layout. |
+| `gps_tracker_box.3mf` | Print file with three objects: `Base`, `Lid`, and `Hinge pin`, laid out for printing. Base and Lid are open-side up. |
+| `preview.png` | Picture of the closed box (hinge side) and the print layout. |
 | `make_box.py` | Script that makes the 3MF. It needs Python with `manifold3d` and `numpy`. Edit it to change a size or clearance. |
 
-The files were checked in software: the 3MF reads with no errors, both parts
-are watertight and manifold, and a slicer accepts both parts. A physical test
-print is still needed to confirm the snap feel on your printer.
+The files were checked in software: the 3MF reads with no errors, all three
+parts are watertight and manifold, all 28 eyelet slots and the hinge bores are
+open, the pin clears the bores, and a slicer accepts all three parts. A
+physical test print is still needed to confirm the hinge, pin, and clasp feel
+on your printer.
 
 ### Size and features
 
+The box is larger than the old 2.5 × 5 × 1.5 in outside size on purpose, so an
+item with those measurements fits inside with room for zip ties.
+
 | Item | Size or detail |
 | --- | --- |
-| Closed outside size | 63.5 × 127.0 × 38.1 mm (2.5 × 5 × 1.5 in), W × H × T |
-| Base and lid | The two outer shells are the same size: 63.5 × 127.0 × 19.05 mm each. The lid is full size, not a small cover. The base's snap tongues stand up inside the lid, so the base is 25.8 mm tall when printed. |
-| Inside space | 61.1 × 123.8 × 34.9 mm (W × H × T), before eyelets and snap parts |
-| Walls | 1.2 mm on the long sides, 1.6 mm on the ends, 1.6 mm floors |
-| Snap close | 4 spring tongues on the base, 2 at each 5 in end, click into 4 grooves inside the lid. 2 guide ribs line up the lid. The bumps sit near the tongue tips, so the tips flex about 0.25 mm to snap. |
-| Fasteners | None. No screws, magnets, or threaded inserts. |
-| Zip-tie eyelets | 12 total: 6 on the base floor and 6 on the lid floor. Each slot is 4.4 × 2.4 mm and fits small cable ties up to 3.6 mm wide. |
-| Water resistance | No. The box is not sealed. Keep it out of rain, or put it in a waterproof bag. |
+| Closed outside size | 88.6 × 144.0 × 48.0 mm (3.49 × 5.67 × 1.89 in), W × H × T, including the 7.8 mm back hinge and the 4.4 mm front finger tabs. The outer shells alone are 76.4 × 144.0 mm in W × H; the hinge adds 7.8 mm at the back and the clasp tabs add 4.4 mm at the front. |
+| Base and lid | Same-size outer shells, 76.4 × 144.0 × 24.0 mm each (3.01 × 5.67 × 0.94 in). The lid is full size, not a small cover. When printed, the base is 32.6 mm tall, the lid is 27.4 mm tall, and the pin is 47.8 mm tall. |
+| Inside space | 73.2 × 140.8 × 44.0 mm (W × H × T), before eyelets and hinge parts. The side eyelet tabs reach 2.2 mm in from each long wall, so the clear width between them is 68.8 mm. |
+| Fit for a 2.5 × 5 × 1.5 in item | The item is 63.5 × 127.0 × 38.1 mm. Centered between the side eyelets, it has 5.3 mm total width to spare. The floor eyelet rows leave 132.0 mm clear length between them, so the item has 5.0 mm length to spare. The inside height leaves 5.9 mm to spare. With one 1.4 mm zip-tie layer on each side, 2.5 mm width, 2.2 mm length, and 3.1 mm height stay free. |
+| Walls | 1.6 mm on the sides and ends, 2.0 mm floors. Outer corner radius 6 mm, inner radius 4.4 mm. |
+| Hinge | 5 alternating lugs along the middle of the back long side (3 on the base, 2 on the lid), each with a 45° support gusset. A printed 2.6 mm pin goes through the 3.0 mm bores and has a 5.4 mm head. The pin is 47.8 mm long overall. It has a head on one end only, so secure the far end with a small drop of glue or a piece of tape after you push it in. A 2.5–2.9 mm metal rod or cut nail, 46–48 mm long, also works as a spare. |
+| Clasps | 2 easy clasps on the front long side, at 38 and 106 mm from one end. Each has a 1.0 mm spring tongue outside the wall, a snap bump that clicks into a 0.6 mm groove in the lid, and a 3.0 mm finger tab (2.5 mm tall) that you pull outward to open. The tongue tip flexes about 0.25 mm. |
+| Fasteners | None. The hinge pin is printed. No screws, magnets, or threaded inserts. |
+| Floor and ceiling eyelets | 12 total: 6 on the base floor and 6 on the lid ceiling, in two rows of three near the ends. Clear span between the rows is 132.0 mm. Each tab is 9 × 2.4 × 8 mm with a 4.4 × 2.4 mm slot, and the slot centre sits 5 mm from the floor or ceiling. Each floor tab stays 2.0 mm from the end wall so a tie can pass through the slot on both sides. |
+| Side eyelets | 16 total: 8 on the base and 8 on the lid, 4 on each long wall of each half in two pairs. They use the same 9 × 2.4 × 8 mm tab with a 4.4 × 2.4 mm slot. Each tab is embedded 0.2 mm into the wall and reaches 2.2 mm into the cavity. The two tabs in a pair are 12 mm apart, at 38 and 106 mm from one end. Matching 4.4 × 2.4 mm slots cut through both long walls. |
+| Water resistance | No. The box is not sealed and has open eyelet slots. Keep it out of rain, or put it in a waterproof bag. |
 
-The base eyelets are in two rows of three, near the two ends. They leave
-111.6 mm of clear floor between the rows, enough for the 111 mm board. The lid
-eyelets are also in two rows of three; they hang down near the ends when the lid
-is closed. Keep parts and wires clear of the end strips, or use the eyelets to
-hold them.
+The floor eyelets are in two rows of three near the two ends of each half. The
+base eyelets stand up from the floor; the lid eyelets hang down from the
+ceiling when the lid is closed. Keep parts and wires out of those end strips
+(about 6 mm wide at each end), or use the eyelets to hold them.
 
-To hold a part, thread a cable tie through two eyelets at opposite ends of the
-part, run it over the part, and close the tie. You can also loop a tie through
-one eyelet to anchor a cable. The slots sit 5 mm from the floor, so leave a few
-mm beside each eyelet for the tie to bend.
+All 28 eyelets use the same tab and slot, including the 16 side eyelets. The
+side eyelets sit on the inside of both long walls in pairs, 12 mm apart. Each
+side eyelet lines up with a slot through the wall. To hold a part with a side
+pair, push a tie in through one wall slot and eyelet, wrap it around the part,
+then push it out through the other eyelet and wall slot of the pair. Pull the
+tie tight and close it on the outside of the box. A 250–300 mm tie is long
+enough to go around the 63.5 × 38.1 mm cross-section; a loop around the 127 mm
+length needs about 360–400 mm. The pairs sit at 38 and 106 mm from one end, so
+you can strap across the 2.5 in item in two places on each long side. The base
+side eyelets are near the floor; the lid side eyelets are near the ceiling.
+
+To hold a part with the floor eyelets, thread a tie through a slot, loop it
+around the part, and close the loop. Use one tie at each end of a long part, or
+two ties side by side. You can also loop a tie through one eyelet to anchor a
+cable.
 
 ### Print the box
 
-Both halves print open-side up with no supports. The 3MF places them side by
-side with a 9 mm gap. The values below are a good starting point:
+Print all three parts with no supports. The base and lid print open-side up.
+The 3MF places Base, Lid, and the pin side by side: the base is on the left
+with its hinge lugs on the left and its clasp tongues on the right, the lid is
+in the middle, and the pin stands upright on its head on the right. The gaps
+are 5 mm. The values below are a good starting point:
 
 | Setting | Value |
 | --- | --- |
 | Printer | FDM, 0.4 mm nozzle |
-| Material | PLA or PETG. Print both halves in the same material. |
+| Material | PLA or PETG. Print all three parts in the same material. |
 | Layer height | 0.2 mm |
 | Walls (perimeters) | 3 |
-| Infill | 15–20% |
+| Infill | 20% |
 | Supports | None |
-| Bed | At least 150 × 140 mm for both halves together, or 130 × 130 mm for one half at a time |
-| Filament | About 40 g for the set at 3 walls and 20% infill; slice the 3MF to check your printer |
+| Bed | At least 200 × 155 mm for all three parts together (layout footprint 188.2 × 144.0 mm). For a smaller bed, split the layout in your slicer and print one shell at a time on a bed at least 105 × 160 mm. |
+| Filament | About 100 g of PLA for the set (base about 50 g, lid about 49 g, pin about 1 g) at 0.2 mm layers, 3 walls, and 20% infill. The walls and floors are thin, so the slicer fills much of them solid. Slice the 3MF to check your printer. |
 
 ### Fit and assembly
 
-1. Print both halves and test the snap before you load the electronics. Press
-   the lid straight down until all four tongues click. Open it by pulling the
-   two halves apart at a corner or along the seam.
-2. The snap fit assumes a well-tuned printer. If it is too tight, lightly sand
-   the bumps or the grooves. If it is too loose, put a strip of thin tape in
-   each groove. To change the fit in the model, edit `BUMP_TIP_Y` or
-   `GROOVE_DEPTH` in `make_box.py` and run it again.
-3. Mount the board and battery with small cable ties through the eyelets or
-   with thin foam tape. The box has no screw standoffs. Do not let metal parts
-   press into the battery pouch.
-4. Keep the battery and board clear of the seam and the lid eyelets. Check that
-   no wire is pinched when the lid clicks shut.
+1. Print the base, lid, and pin. Before you load the electronics, line up the
+   hinge lugs and push the pin through from one end. Trim any rough spots in
+   the hinge bores or on the pin with fine sandpaper first. The pin has 0.2 mm
+   of radial clearance in the bores and should slide in by hand. It has a head
+   on one end only: after you push it in, put a small drop of glue on the far
+   end, or tape over the far end, so the pin cannot slide back out. If the
+   printed pin snaps along its layer lines, a 2.5–2.9 mm metal rod or a cut
+   nail about 46–48 mm long works instead.
+2. Close the lid: swing it down on the hinge and press the front edge until
+   both clasps click. To open it, pull the two front finger tabs outward
+   together, then lift the lid. If the clasps are too tight, lightly sand the
+   bumps or the groove edges. If they are too loose, put a small piece of tape
+   in each groove. To change the fit in the model, edit `SNAP_OVERLAP`,
+   `SNAP_GAP`, or `GROOVE_DEPTH` in `make_box.py` and run it again. If the hinge
+   is tight, make `PIN_D` smaller or `HINGE_BORE_D` larger.
+3. Put the item to carry (up to 63.5 × 127 × 38.1 mm) between the two floor
+   eyelet rows and between the side eyelet tabs. Hold it with ties through the
+   floor eyelets, with ties through a side eyelet pair, or with thin foam tape.
+   Do not let metal parts press into the battery pouch.
+4. Keep the battery and board clear of the seam, the lid eyelets, and the lid
+   side tabs. Check that no wire is pinched when the lid clicks shut, and that
+   no wire crosses a side slot where a tie could cut it.
 5. For a pouch pack, put its 2-pin connector or inline switch where you can
    reach it when the lid is open. The box has no separate switch hatch. An
    18650 build uses the switch on the board.
-6. The box has no USB-C port cutout. Open the snap lid to reach the USB-C port,
-   the battery connector, or the board switches. Check that the antenna cables
-   and battery leads move freely when the lid opens.
+6. The box has no USB-C port cutout. Open the hinged lid to reach the USB-C
+   port, the battery connector, or the board switches. Check that the antenna
+   cables and battery leads move freely when the lid opens.
 7. Put the GPS patch against a plastic face with the ceramic side toward the
    sky: the lid is a good place. Hold it with a cable tie or thin foam tape. Do
    not put metal screws, foil, carbon-filled parts, or the LTE antenna above
@@ -304,21 +339,33 @@ side with a 9 mm gap. The values below are a good starting point:
 
 ### Check the fit before printing
 
-The inside height is 34.9 mm. This matters because the Q425 board is 19 mm thick
-and the 10,000 mAh pouch pack is about 11 mm thick:
+The inside size is 73.2 × 140.8 × 44.0 mm. The side eyelet tabs reduce the
+clear width at the walls to 68.8 mm, and the floor eyelet rows leave 132.0 mm
+between them. An item 2.5 × 5 × 1.5 in (63.5 × 127 × 38.1 mm) centered between
+the side eyelets and floor rows fits with room for one zip-tie layer, as the
+table above shows.
 
+For the tracker parts:
+
+* **Board plus pouch pack:** the Q425 board is 19 mm thick and the 10,000 mAh
+  pouch pack is about 11 mm thick. The stack is about 30 mm, which leaves about
+  14 mm above it. The GPS patch is 6.5 mm thick, so the board, pack, and patch
+  fit in one stack with about 7.5 mm to spare. The board (111 × 34 mm) and pack
+  (about 100 × 60 mm) fit on the 68.8 × 140.8 mm clear floor between the eyelet
+  rows and side tabs.
 * **Board with an 18650 cell:** the board and cell are one 19 mm thick unit, so
-  there is room above it for the other parts.
-* **Board stacked on the pouch pack:** the stack is about 30 mm, which leaves
-  about 4.9 mm. The GPS patch is 6.5 mm thick, so it will not fit in that same
-  stack. The board (34 mm wide) and GPS patch (25 mm wide) fit side by side in
-  the 61.1 mm inside width with 2.1 mm to spare, so put the patch beside the
-  board where the pack leaves room. Dry-fit your parts first.
-* If your pack or board is thicker than these sizes, change `T` (and `HALF`) in
-  `make_box.py` before you print. The outside size changes with it.
+  there is more room above it for the other parts.
+* **Your own item:** if it is 2.5 × 5 × 1.5 in or smaller, it fits between the
+  floor eyelet rows and the side eyelet tabs. The hinge lugs and clasp tongues
+  stay outside the shell, and the front lid grooves leave 1.0 mm of the 1.6 mm
+  wall in place.
+* If your part is larger than these sizes, change `W`, `H`, and `T` in
+  `make_box.py` before you print. The outside size changes with it. Keep room
+  for the side eyelet tabs (4.4 mm total) and the item.
 
-The box keeps the same 2.5 × 5 × 1.5 in outside size that was requested. Check
-your parts against the inside sizes above before you print.
+The box outside is 76.4 × 144.0 × 48.0 mm for the shells, and 88.6 mm wide
+across the hinge and finger tabs. It is larger than the old 2.5 × 5 × 1.5 in
+box on purpose, so an item of that size fits inside. Dry-fit your parts first.
 
 ---
 
@@ -335,8 +382,9 @@ your parts against the inside sizes above before you print.
       git.
 - [ ] Battery-only test produced a row with `fix_valid = true` and lat/lon.
 - [ ] Live tracking was ended and a normal interval plus 24 h alert were set.
-- [ ] Box is printed from `hardware/box/gps_tracker_box.3mf`; both halves use
-      the same material, and the snap closes and opens without forcing.
+- [ ] Box is printed from `hardware/box/gps_tracker_box.3mf`; Base, Lid, and
+      Hinge pin use the same material, the pin is through the hinge, and the
+      clasps open and close without forcing.
 - [ ] Battery, board, and GPS patch are held with cable ties or tape; no wire
       is pinched at the seam; the GPS ceramic face points up under plastic.
 - [ ] Box rules in section 4 are met, and the final outdoor test produced
