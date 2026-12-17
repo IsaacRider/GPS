@@ -8,9 +8,9 @@
  *                 from 5 (every 5 minutes) to 1440 (once a day). "15m", "2h"
  *                 and "1d" work too.
  *   live          live tracking for 30 minutes from the next check-in, a new
- *                 position every two minutes. "live 60" for an hour, "live
- *                 off" to stop. A new tracker starts live and stays live until
- *                 you email an interval.
+ *                 position every minute. "live 60" for an hour, "live off"
+ *                 to stop. A new tracker starts live and stays live until you
+ *                 change the interval or turn live off.
  *
  * Setup is in README.md: add the script properties, then run runSetup() once.
  * The commands are picked up by a one-minute trigger.
@@ -144,7 +144,7 @@ function liveUsage_() {
     'live = live tracking for 30 minutes, starting at the next check-in\n' +
     'live 60 = for 60 minutes (2h and 1d work too)\n' +
     'live off = stop it now\n\n' +
-    'While live is on you get a new position about every 2 minutes.';
+    'While live is on you get a new position every minute.';
 }
 
 /**
@@ -184,7 +184,7 @@ function locateReplyText_(cfg) {
   var liveLeft = liveMinutesLeft_(settings);
   var liveOn = liveAlways || liveLeft > 0;
   var pendingLive = settings ? Number(settings.live_request_minutes) || 0 : 0;
-  var lifeRate = liveOn ? 2 : minutes;  // live checks in about every 2 minutes
+  var lifeRate = liveOn ? 1 : minutes;  // live reports every minute
 
   if (!fix) {
     var noFix = [
@@ -233,10 +233,10 @@ function locateReplyText_(cfg) {
   }
   if (liveAlways) {
     lines.push('Live: on until you email an interval or "live off" ' +
-      '(a new position every 2 minutes)');
+      '(a new position every minute)');
   } else if (liveLeft > 0) {
     lines.push('Live: on, about ' + liveLeft + ' more minute' + (liveLeft === 1 ? '' : 's') +
-      ' (a new position every 2 minutes)');
+      ' (a new position every minute)');
   } else if (pendingLive > 0) {
     lines.push('Live: starts at the next check-in, for ' + pendingLive + ' minutes');
   }
@@ -251,7 +251,7 @@ function locateReplyText_(cfg) {
 
   lines.push('');
   lines.push(liveOn
-    ? 'Live tracking is on: this position is refreshed about every 2 minutes.'
+    ? 'Live tracking is on: this position is refreshed every minute.'
     : 'This is the last saved position, not a live trace.');
   return lines.join('\n');
 }
@@ -291,7 +291,7 @@ function setLiveReplyText_(cfg, minutes, bare) {
   var lines = [
     'Live tracking will run for ' + minutes + ' minute' +
       (minutes === 1 ? '' : 's') + ', starting at the next check-in.',
-    'A new position about every 2 minutes while it runs.',
+    'A new position every minute while it runs.',
   ];
   if (wasAlways) {
     lines.push('');

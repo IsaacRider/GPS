@@ -120,8 +120,8 @@ check(/Live: on until you email an interval or "live off"/.test(always),
   'locate shows continuous live', always);
 check(/Check-in when live is off: every 30 minutes/.test(always),
   'locate labels the interval as the rate after live', always);
-check(/Live tracking is on: this position is refreshed/.test(always),
-  'locate does not call a live trace stale', always);
+check(/Live tracking is on: this position is refreshed every minute/.test(always),
+  'locate does not call a live trace stale and says it updates every minute', always);
 
 context.getSettings_ = () => ({
   interval_minutes: 30,

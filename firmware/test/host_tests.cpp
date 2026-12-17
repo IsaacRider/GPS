@@ -12,7 +12,9 @@
 #include "../tracker/ingest_url.h"
 #include "../tracker/iso8601.h"
 #include "../tracker/json_util.h"
+#include "../tracker/live_policy.h"
 #include "../tracker/nmea.h"
+#include "../tracker/outbox_ring.h"
 #include "../tracker/report_json.h"
 
 static int failures = 0;
@@ -80,6 +82,20 @@ int main() {
   check(!nmeaParseSentence("hello, world", fix), "plain text rejected");
   check(!nmeaParseSentence("$GNVTG,,T,,M,0.0,N,0.0,K,A*00", fix), "unsupported sentence ignored");
 
+  // Real GSV and TXT sentences from the L76K on this board (weak indoor sky).
+  check(nmeaParseSentence("$GPGSV,3,1,10,05,54,041,08,11,13,094,,15,48,164,23,18,40,302,27,0*63",
+                          fix),
+        "GSV sentence accepted");
+  check(fix.satellitesInView == 10 && fix.peakSnr == 27,
+        "satellites in view and peak signal read from GSV");
+  check(nmeaParseSentence("$GLGSV,1,1,01,70,,,29,0*74", fix), "GLONASS GSV accepted");
+  check(fix.satellitesInView == 11 && fix.peakSnr == 29,
+        "in-view total adds each constellation and keeps the highest signal");
+  check(nmeaParseSentence("$GPTXT,01,01,01,ANTENNA OK*35", fix), "TXT sentence accepted");
+  checkText(fix.antenna, "OK", "antenna status read from TXT");
+  check(nmeaParseSentence("$GPTXT,01,01,01,ANTENNA OPEN", fix), "TXT without checksum accepted");
+  checkText(fix.antenna, "OPEN", "antenna open status read");
+
   // --- Battery ------------------------------------------------------------
   BatteryReading battery = batteryFromAdcMillivolts(2100);  // 2.1 V at the pin
   check(battery.valid, "a 4.2 V pack is plausible");
@@ -143,6 +159,32 @@ int main() {
   settings = parseServerSettings("{\"error\":\"nope\"}");
   check(!settings.received, "a reply without settings is not accepted");
 
+  // --- Live timing rules ------------------------------------------------
+  check(liveActive(true, 0) && liveActive(false, 10) && !liveActive(false, 0),
+        "live is active with continuous or timed state");
+  check(liveDeadlineAt(1000, 60) == 61000 && liveDeadlineAt(1000, 0) == 0,
+        "timed live deadline computed from seconds left");
+  check(!liveWindowExpired(false, 60, 61000, 60999) &&
+            liveWindowExpired(false, 60, 61000, 61000),
+        "timed live expires at its deadline");
+  check(!liveWindowExpired(true, 60, 61000, 999999),
+        "continuous live never expires on the timed deadline");
+  check(!liveWindowExpired(false, 0, 0, 999999), "live off has no expiry");
+  check(liveWakeAt(60000, true, 60, 30000) == 60000,
+        "continuous live wakes for the next report, not the deadline");
+  check(liveWakeAt(60000, false, 60, 30000) == 30000 &&
+            liveWakeAt(30000, false, 60, 60000) == 30000,
+        "timed live wakes at the deadline or the next report, whichever is first");
+  check(liveNextReportAt(1000, 5000, 60000) == 61000,
+        "next live report stays on the 60 s cadence");
+  check(liveNextReportAt(1000, 65000, 60000) == 125000,
+        "an overrun live cycle resyncs to one minute from now");
+  check(liveNextReportAt(0xFFFFFF00u, 0xFFFFFFF0u, 60000UL) == 0x0000E960u,
+        "live cadence handles millis() rollover");
+  check(!liveWindowExpired(false, 60, 0x00000100u, 0xFFFFFFF0u) &&
+            liveWindowExpired(false, 60, 0x00000100u, 0x00000100u),
+        "timed live deadline handles millis() rollover");
+
   // --- Report body --------------------------------------------------------
   ReportSample sample;
   sample.device = "tracker";
@@ -202,6 +244,39 @@ int main() {
   check(!buildIngestUrl(tinyUrl, sizeof(tinyUrl), "https://abc.supabase.co/rest/v1/rpc/report",
                         "k"),
         "small URL buffer refused");
+
+  // --- Saved-report ring --------------------------------------------------
+  OutboxRing ring;
+  bool dropped = false;
+  check(ring.count == 0 && outboxPeekSlot(ring, 8) == 0, "empty ring starts at slot 0");
+  for (int i = 0; i < 8; ++i) {
+    check(outboxPushSlot(ring, 8, dropped) == i && !dropped, "ring fills in order");
+  }
+  check(ring.count == 8 && ring.head == 0, "full ring has eight reports");
+  check(outboxPushSlot(ring, 8, dropped) == 0 && dropped, "ninth report reuses the oldest slot");
+  check(ring.count == 8 && ring.head == 1 && outboxPeekSlot(ring, 8) == 1,
+        "oldest report advances after overwrite");
+  check(outboxPopSlot(ring, 8) == 1 && ring.count == 7 && ring.head == 2,
+        "pop returns and removes the oldest");
+  for (int i = 0; i < 7; ++i) (void)outboxPopSlot(ring, 8);
+  check(ring.count == 0 && outboxPopSlot(ring, 8) == -1, "pop on an empty ring returns -1");
+
+  OutboxRing wrapped;
+  wrapped.head = 6;
+  for (int i = 0; i < 4; ++i) (void)outboxPushSlot(wrapped, 8, dropped);
+  check(wrapped.count == 4 && wrapped.head == 6 && outboxPeekSlot(wrapped, 8) == 6,
+        "ring wraps around the end of the slots");
+  bool wrappedOrder = true;
+  for (int i = 0; i < 4; ++i) {
+    wrappedOrder = (outboxPopSlot(wrapped, 8) == (6 + i) % 8) && wrappedOrder;
+  }
+  check(wrappedOrder, "wrapped pop order");
+
+  OutboxRing bad;
+  bad.head = -3;
+  bad.count = 99;
+  check(outboxSlotOf(bad.head, 8) == 5 && outboxClampCount(bad.count, 8) == 8,
+        "invalid saved values are clamped");
 
   std::printf(failures == 0 ? "\nALL HOST TESTS PASSED\n" : "\n%d HOST TEST(S) FAILED\n", failures);
   return failures == 0 ? 0 : 1;

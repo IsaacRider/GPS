@@ -5,7 +5,7 @@
 -- It is safe to run again; existing tables and rows are kept.
 --
 -- Two tables:
---   locations  one row per wake, whether or not the GPS had a fix
+--   locations  one row per report, whether or not the GPS had a fix
 --   settings   exactly one row (id = 1) with the check-in interval, live state
 --              and alerts
 --

@@ -2,14 +2,18 @@
 
 A LILYGO T-A7670G R2 that wakes on a timer, fixes its position with GPS, uploads
 that to Supabase over LTE, and goes back to sleep. A new tracker starts in live
-tracking: a new position about every two minutes until you email an interval.
-Email `locate` to ask where it is, `interval 15` to change the check-in rate
-(any whole number from 5 minutes to one day), and `live` for a 30-minute live
-window later.
+tracking: it stays awake and saves a new position every minute until you end
+live with an interval. Email `locate` to ask where it is, `interval 15` to
+change the check-in rate (any whole number from 5 minutes to one day), and
+`live` for a 30-minute live window later.
 
-This repository contains the three pieces of software:
+For the complete parts list, wiring, and assembly steps, see
+[BUILD.md](BUILD.md). The 3D-print box files are still being finished.
+
+This repository contains the build guide and the software:
 
 ```
+BUILD.md                 Parts list, wiring, and assembly steps
 firmware/tracker/        Arduino sketch for the board (no extra libraries)
 supabase/schema.sql      Database tables, access rules, and the ingest function
 apps_script/             Google Apps Script: email commands and the 24 h alert
@@ -28,7 +32,8 @@ The software is done. What is left is the hardware and the two online services:
 1. Run the GPS check (section 5) and confirm a fix.
 2. Check the battery polarity with the multimeter, connect it, charge it.
 3. Create the Supabase project and run `supabase/schema.sql` (section 3).
-4. Set up the Google Apps Script (section 4).
+4. Optional: set up the Google Apps Script for email commands and alerts
+   (section 4). You can test uploads and live mode in Supabase first.
 5. Copy `firmware/tracker/secrets.example.h` to `firmware/tracker/secrets.h`,
    fill in your URL/key, and flash it (section 6).
 6. Walk the end-to-end checklist (section 7), then box it up.
@@ -48,29 +53,35 @@ The software is done. What is left is the hardware and the two online services:
         └─────────────────────────── you ─────── email: locate ────┘
 ```
 
-* One wake = one HTTP request. The request inserts a row **and** returns the
-  current settings, so the device learns a new interval or live state in the
-  same round trip.
-* `locations` keeps one row per wake, including wakes where the GPS had no fix
-  (`fix_valid = false`). The email "locate" uses the newest row with a valid fix,
-  and the battery from the newest row of any kind.
+* The first HTTP request of a wake inserts a row **and** returns the current
+  settings, so the device learns a new interval or live state in the same round
+  trip. If that request fails or there is no network, the report is saved and
+  later wakes send up to three saved reports after the new one.
+* `locations` keeps one row per wake or live report, including rows where the
+  GPS had no fix (`fix_valid = false`). Those rows have `lat` and `lon` NULL on purpose; the
+  time, battery and signal fields are still stored. The email "locate" uses the
+  newest row with a valid fix, and the battery from the newest row of any kind.
 * `settings` is a single row. `interval_minutes` is the rate the device uses
   when live is off: any whole number of minutes from 5 to 1440 (one day), 5 by
   default while you test. Change it by email or in the Supabase table editor
   (both end live tracking); `alert_hours` is when the stale alert fires and is
   edited in the table editor.
 * Live tracking has two forms. A new project starts with `settings.live_always`
-  true: the tracker sleeps 30 s between wakes until you email an interval (or
-  `live off`). An email `live 60` instead stores a request in
-  `settings.live_request_minutes`; the next `report()` turns it into
-  `settings.live_until` and returns the seconds left. While either form is on
-  the device sleeps 30 s instead of the interval. When the time passes, or you
-  email `live off` or an interval, the next reply says zero and the normal
-  schedule resumes. A request survives a long interval, and a lost reply cannot
-  leave live on by accident.
-* If the device is out of coverage, that wake is lost (there is no on-board
-  queue). The previous good position stays in the database, so `locate` still
-  answers with the last known place and its age.
+  true: the tracker stays awake with the modem and GPS on and sends a report
+  every minute until you change the interval or turn live off. An email
+  `live 60` instead stores a request in `settings.live_request_minutes`; the
+  next `report()` turns it into `settings.live_until` and returns the seconds
+  left. While either form is on the device stays awake and sends every minute.
+  When the time passes, or you turn live off or change the interval, the next
+  reply says zero and the normal sleep schedule resumes. A request survives a
+  long interval, and a lost reply cannot leave live on by accident.
+* If there is no data network or the upload fails, the report is saved in flash.
+  The next wake that reaches Supabase sends the new report first, then up to three
+  saved reports. The queue keeps the newest 8 reports and drops the oldest when
+  it is full. The cached interval keeps the schedule while the network is down.
+  Google Apps Script is not needed for uploads or live tracking. Without it,
+  use the Supabase table editor to check rows and change settings (section 4).
+  If Apps Script is down, uploads and the stored locations are not affected.
 
 The interval counts from the start of one wake to the start of the next, so a
 5-minute setting gives a position about every 5 minutes, not 5 minutes plus the
@@ -101,7 +112,7 @@ level security:
 
 | Object | Purpose |
 | --- | --- |
-| `public.locations` | One row per wake: time, position, quality, battery, signal |
+| `public.locations` | One row per report: time, position, quality, battery, signal |
 | `public.settings` | One row: interval, alert limit, alert state, last report, live state |
 | `public.report(...)` | The device's only entry point: insert + return settings |
 | `public.settings_interval_change()` | Trigger: an interval change in the table editor ends live tracking |
@@ -134,6 +145,13 @@ test row.
 ---
 
 ## 4. Google Apps Script
+
+You can test the tracker before you set up Apps Script. The board uploads
+directly to Supabase and follows the `settings` row. Only the email commands and
+the stale-alert email need Apps Script. Without it, view rows in **Table Editor
+→ locations**, and change settings in **Table Editor → settings**:
+`interval_minutes` (changing it ends live), `live_always` (`true` = live), and
+`alert_hours` (24 = one day). The board reads table edits at its next report.
 
 1. Go to <https://script.google.com> → **New project**.
 2. Replace the contents of `Code.gs` with `apps_script/Code.gs`.
@@ -168,7 +186,7 @@ again: it removes the old triggers first.
 | --- | --- |
 | `locate` | Reply with the exact coordinates, a Google Maps link, the age of the fix, satellite/HDOP quality, the battery level and a rough estimate of the battery life. It never wakes the tracker. |
 | `interval 15` | Sets the check-in interval to 15 minutes and ends live tracking. Any whole number from 5 to 1440 works, and `15m`, `2h` and `1d` work too. |
-| `live` | Live tracking for 30 minutes, starting at the next check-in: a new position about every 2 minutes. `live 60` gives an hour, `live off` stops it. A new tracker is already live until you email an interval. |
+| `live` | Live tracking for 30 minutes, starting at the next check-in: a new position every minute. `live 60` gives an hour, `live off` stops it. A new tracker is already live until you email an interval. |
 | anything else | Ignored, unless the subject starts with `interval` or `live`, in which case you get a one-line usage reminder. |
 
 Only mail from `ALLOWED_EMAIL` is considered, so a forwarded or spoofed message
@@ -189,10 +207,13 @@ than one per day — quieter, and it still tells you when it comes back.
 
 ### Live tracking
 
-A new tracker starts in live tracking and stays there until you email an
-interval. That is the default for testing: flash the board, power it, and it
-reports about every 2 minutes. Email `interval 30` (or any rate) to stop live and
-use that rate; email `live off` to stop live and keep the current rate. The live
+A new tracker starts in live tracking (`settings.live_always = true`) and stays
+there until you change the interval or turn live off. That is the default for
+testing: flash the board, power it, and it sends a new row about every minute.
+While live is on, the board stays awake and keeps the modem and GPS on; it does
+not deep sleep. Email `interval 30` (or any rate) to stop live and use that rate,
+or email `live off` to stop live and keep the current rate. In the table editor,
+changing `interval_minutes` ends live, or set `live_always` to false. The live
 default belongs to the project, not the board: a second board on the same
 project follows the same setting.
 
@@ -201,9 +222,11 @@ A timed window starts at the next check-in, whenever that is, so it works at any
 interval — even once a day. The database holds the end time, so the device stops
 by itself even if your email fails.
 
-A wake that cannot reach the network drops back to the normal interval. The next
-successful check-in picks the window up again if time is left; email `live` for a
-fresh one if it ran out.
+If no network is available on a normal wake, that wake falls back to the normal
+interval. A live loop that loses the network keeps trying every minute until the
+server answers again; a timed live window still ends at its end time. The next
+successful check-in picks a pending window up again if time is left; email
+`live` for a fresh one if it ran out.
 
 ---
 
@@ -221,12 +244,17 @@ The firmware has a bench-test mode so you test the exact parser the tracker uses
 
 ```
 FIX 37.387458, -122.025000  sats=9 hdop=0.9 alt=12.5m speed=0.0 km/h
+in view=14, peak signal=39 dB-Hz, antenna=OK
 battery 4.01 V (79%)
 ```
 
 If there are no `$` lines at all, the receiver is not talking (section 9).
-Set `GPS_SELF_TEST` back to `0` when you are done; that sketch never uploads or
-sleeps.
+`antenna=OK` means the L76K sees a working antenna. `in view` is the number of
+satellites the receiver hears, and `peak signal` is the strongest signal seen so
+far in dB-Hz (above about 30 dB-Hz is a clear view of the sky). If `antenna=OK`
+but the peak signal stays below about 30 dB-Hz, the board is indoors or covered:
+move it outside or to a window, antenna face up. Set `GPS_SELF_TEST` back to `0`
+when you are done; that sketch never uploads or sleeps.
 
 ---
 
@@ -252,13 +280,22 @@ modem's HTTP client cannot send custom headers; PostgREST turns the query
 parameter into the `apikey` header. That is also why the `curl` test above uses
 `?apikey=`.
 
-The defaults for everything else are sensible: live tracking until you email an
-interval, then a check-in every 5 minutes, a 24 h alert, 90 s GPS timeout, modem
-switched off and the GPS put in standby between wakes. For short intervals the
-wake ceiling shrinks too (the interval minus one minute), so a slow wake cannot
-run into the next check-in. Change the rate later by email (`interval 30`) or in
-the Supabase table editor; 5 minutes is the shortest and 1440 (one day) the
-longest.
+The defaults for everything else are sensible: live tracking until you change
+the interval, then a check-in every 5 minutes, a 24 h alert, and a 90 s GPS
+timeout. In live mode the board stays awake and sends a report every minute. In
+normal mode it switches the modem off and puts the GPS in standby between wakes.
+For short intervals the wake ceiling shrinks too (the interval minus one minute),
+so a slow wake cannot run into the next check-in. Change the rate later by email
+(`interval 30`) or in the Supabase table editor; 5 minutes is the shortest and
+1440 (one day) the longest.
+
+The modem is set to LTE-only mode. Automatic operator selection fails on some
+SIMs, so after a 10 s automatic try the firmware selects T-Mobile US LTE
+(`310260`) and then AT&T US LTE (`310410`) directly. For another carrier, change
+`LTE_FALLBACK_PLMN_1`, `LTE_FALLBACK_PLMN_2` and the matching
+`LTE_FALLBACK_NAME_1`, `LTE_FALLBACK_NAME_2` in `config.h`. After
+registration the firmware attaches to packet data and activates context 1
+before it starts the upload.
 
 No libraries to install: the sketch uses only the ESP32 core (UART, `Preferences`
 for the cached interval, `esp_sleep` for deep sleep, the ADC). That also means
@@ -272,20 +309,30 @@ Upload, then open the Serial Monitor at 115200. A healthy wake looks like:
 [config] check-in every 5 min
 [modem] ready in 6.4 s
 [modem] SIM ready
+[modem] auto selection failed; trying T-Mobile LTE (310260)
+[modem] registered on T-Mobile LTE
 [modem] data network=up, rssi -71 dBm
-[gps] fix=yes sats=8 hdop=0.9
+[gps] fix=yes sats=8 hdop=0.9, 14 in view, antenna OK
 [gps] 37.387458, -122.025000
-[upload] ok (HTTP 200)
-[sleep] GPS in standby
+[report] {"device":"tracker","fix":true,"lat":37.387458,"lon":-122.025000,"alt":12.5,"speed":0.0,"course":0,"hdop":0.9,"sats":8,"battery_v":4.01,"battery_pct":79,"rssi":-71,"reported_at":"2026-12-04T18:23:07Z"}
+[upload] ok (HTTP 200), stale alert after 24 h
+[live] staying awake, one report every 60 s
 [live] on until an interval email arrives
-[sleep] 30 s
 ```
 
 The first boot after flashing reports `power-on`; later wakes report `timer`.
 A new tracker starts in live tracking, which is why the log above ends with
-`[live] on until an interval email arrives` and a 30 s sleep. Email an interval
-(for example `interval 30`) and the next wake logs `[sleep] 30 min` instead. If
-the URL or key is still a placeholder the log says so and the upload is skipped.
+`[live] staying awake, one report every 60 s`. The board keeps the modem and GPS
+on and repeats the report every minute. Change the interval (or turn live off)
+and the next reply logs `[live] off`; the board then switches the modem off,
+puts the GPS in standby and logs `[sleep] 30 min` or the rate you chose.
+
+The `[report]` line is the exact JSON record built for that report. It is sent when
+the upload succeeds, and saved in flash to send later when the network is down
+or the upload fails. Position fields (`lat`, `lon`, `alt`, `speed`, `course`,
+`hdop`, `sats`, and the GPS time `reported_at`) appear only when `fix=yes`;
+battery voltage/percent and `rssi` appear when they were measured. If the URL or
+key is still a placeholder the log says so and the upload is skipped.
 
 ---
 
@@ -300,14 +347,18 @@ Do these in order; each one tests a different link in the chain.
    `locations`: a new row with your coordinates, `fix_valid = true`, battery
    voltage and RSSI. The battery can read near 5 V on USB, so look at this
    battery-powered row. `settings.last_fix_at` should be recent.
-3. **Live** — a new tracker starts in live tracking. `locate` should say
-   `Live: on until you email an interval`, and a new row should appear about
-   every 2 minutes. Do not change the interval yet: live ignores it.
-4. **Locate** — email `locate`; the reply has the exact coordinates, a Maps
-   link, the age of the fix, the battery and a rough battery-life estimate.
-5. **Interval** — email `interval 30`. That also ends live tracking. The reply
-   confirms. The next wake logs `[sleep] 30 min` and the row after that follows
-   30 minutes later. Email `interval 5` to put the test rate back.
+3. **Live** — a new tracker starts in live tracking. Without Apps Script, watch
+   Supabase → Table Editor → `locations`: a new row should appear about every
+   minute, and `settings.last_report_at` should update each minute. While live
+   is on, `interval_minutes` is not used; changing it would end live. If you use
+   email later, `locate` says `Live: on until you email an interval`.
+4. **Locate (after Google setup)** — email `locate`; the reply has the exact
+   coordinates, a Maps link, the age of the fix, the battery and a rough
+   battery-life estimate. Skip this step while testing without Apps Script.
+5. **Interval** — email `interval 30`, or change `settings.interval_minutes` in
+   the table editor. That also ends live tracking. The email reply confirms. The
+   next wake logs `[sleep] 30 min` and the row after that follows 30 minutes
+   later. Set the interval back to 5 for the test rate.
 6. **Stale alert** — with the normal rate back, set
    `settings.alert_hours = 1` and `settings.last_fix_at` to three hours ago in
    the table editor, then run `hourlyCheck` at once from the Apps Script editor.
@@ -326,15 +377,14 @@ The savings that matter are all in the firmware: the modem is switched off
 deep sleep) before the ESP32 sleeps. Standby keeps the receiver's almanac, so
 the next fix is a warm start of a few seconds instead of a 30–60 s cold start.
 
-The shortest interval is 5 minutes; the longest is 1440 (one check a day). The
-default is 5 minutes while you test, so expect days of runtime, not months. The
+The shortest interval is 5 minutes; the longest is 1440 (one check a day). The default is 5 minutes while you test, so expect days of runtime, not months. The
 `locate` email gives one number, from the same sums, for the normal rate — or
-for the 2-minute live rate while live is on.
+for the 1-minute live rate while live is on.
 
-Live tracking sleeps only 30 s between wakes, so it is awake most of the time
-and draws well over 100 mA. A 6,000 mAh pack gives about a day or two of live,
-not months. A new tracker starts live, so email an interval when the test is
-done. Use live in short sessions, or with USB power.
+Live tracking keeps the board awake with the modem and GPS on, so it draws a
+steady high current (well over 100 mA). A 6,000 mAh pack gives about a day or
+less of live, not months. A new tracker starts live, so turn live off when the
+test is done. Use live in short sessions, or with USB power.
 
 Estimated average current, assuming a ~60 s wake at ~200 mA and ~2 mA asleep
 (measure yours, section 9):
@@ -364,14 +414,16 @@ number to trust.
 | Symptom | Likely cause and fix |
 | --- | --- |
 | `[modem] unavailable this wake` | Antenna not connected, SIM not seated, or the board is on a weak USB supply. The firmware power-cycles and finally hard-resets the modem on its own. Re-run LILYGO's `ATdebug` example if it persists. |
-| Modem answers but never registers | Coverage, antenna, or APN. Check `CELLULAR_APN`; Hologram's is `hologram`. Confirm the SIM is active in the Hologram dashboard. |
-| `AT+CPIN?` fails | SIM is not seated or not activated. Power off before reseating. |
+| Modem answers but never registers | The firmware sets LTE-only mode and tries automatic selection, then T-Mobile US LTE (`310260`), then AT&T US LTE (`310410`). Check coverage, antenna and the APN (`CELLULAR_APN`; `hologram` for Hologram). If you use another carrier, change the fallback PLMNs and names in `config.h`. Confirm the SIM is active in the Hologram dashboard. |
+| `[modem] SIM not ready: ...` | The message includes the modem's own answer. `+CME ERROR: 10` = no SIM detected (power off, then reseat it), `+CME ERROR: 14` = SIM busy (the firmware already retries for 10 s), `+CPIN: SIM PIN` = the SIM is PIN-locked, `+CME ERROR: 13` = SIM failure. Confirm the SIM is active in the Hologram dashboard. |
 | `[upload] failed: HTTP 715` (or 714) | The modem could not resolve the host or open the connection — this is raised inside the A7670, not by Supabase. Check that the SIM has data and the URL is exact, update the modem firmware (LILYGO `docs/update_fw.md`), and separate DNS from TLS with `AT+HTTPPARA="URL","http://example.com"` followed by `AT+HTTPACTION=0`. |
 | `[upload] failed: HTTP 401` | Wrong key, or a stray space/newline in `SUPABASE_KEY`. Use the publishable (or anon) key, not the secret. |
 | `[upload] failed: HTTP 404` | Wrong URL path (must end in `/rest/v1/rpc/report`) or the SQL was not run. The response body is printed in the log. |
 | `[upload] failed: HTTP 400` | A database constraint rejected the row; usually a latitude/longitude out of range. |
+| `[outbox] saved report, N waiting` | That wake had no data network or the upload failed. The report is in flash and will be sent after the next successful upload. No action unless the network stays down. |
 | No `$` NMEA lines in the GPS check | GPS antenna not connected, or a board without the L76K module. The A7670G has **no** GPS inside; only the “with GPS” version has the separate L76K. |
-| NMEA lines but never a fix | Indoors. Take it outside, antenna face up, and give it a minute from cold. Also confirm `GPS_STANDBY_ON_SLEEP` is not stuck low: in self-test the pin is driven high at boot. |
+| NMEA lines but never a fix | Indoors or covered. The raw NMEA (and the normal `[gps]` lines) show `in view` satellites and the antenna status. Take it outside or to a window, antenna face up, and give it 30–120 s from cold. Also confirm `GPS_STANDBY_ON_SLEEP` is not stuck low: in self-test the pin is driven high at boot. |
+| `[gps] ... antenna OPEN` or `SHORT` | The L76K does not detect a working antenna. Check the GPS antenna plug and cable; the board feeds an active antenna through that connector. |
 | Battery reads 0 V or 5 V | Very early board revisions have no divider fitted, or USB is connected while reading. Measure at the battery with a multimeter instead. |
 | Board resets when the modem transmits | Supply sag. Use a charged pack and short, thick battery leads; fit the optional 1000 µF capacitor across the battery terminals. |
 | Upload fails only at high speed | Use the USB-A to USB-C **data** cable and keep the upload speed at 115200. |

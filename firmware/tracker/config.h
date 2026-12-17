@@ -69,12 +69,12 @@
 // ---------------------------------------------------------------------------
 // Live tracking
 // ---------------------------------------------------------------------------
-// A new tracker starts in live tracking and stays there until you email an
-// interval (or "live off"). Email "live" later for a 30-minute window. While
-// live is on, the tracker sleeps only this long between wakes, so you get a new
-// position about every two minutes. It costs a lot of battery; the database
-// decides when live ends, not the firmware.
-#define LIVE_SLEEP_SECONDS 30
+// A new tracker starts in live tracking and stays there until you change the
+// interval or turn live off. Email "live" later for a 30-minute window. While
+// live is on, the board stays awake with the modem and GPS on, and sends one
+// report every minute. It costs a lot of battery; the database decides when
+// live ends, not the firmware.
+#define LIVE_REPORT_INTERVAL_MS 60000UL
 
 // A fix is only used when it is at least this good.
 #define MIN_SATELLITES 4
@@ -84,8 +84,19 @@
 // Network
 // ---------------------------------------------------------------------------
 #define MODEM_READY_TIMEOUT_MS 20000
-#define NETWORK_TIMEOUT_MS 60000
+#define NETWORK_TIMEOUT_MS 120000
+#define PACKET_ATTACH_TIMEOUT_MS 40000
 #define UPLOAD_TIMEOUT_MS 90000
+
+// Automatic operator selection fails on some SIMs. After a short automatic try
+// the modem selects these LTE networks directly, in order. 7 = LTE (E-UTRAN).
+#define LTE_FALLBACK_PLMN_1 "310260"  // T-Mobile US
+#define LTE_FALLBACK_PLMN_2 "310410"  // AT&T US
+#define LTE_FALLBACK_NAME_1 "T-Mobile"
+#define LTE_FALLBACK_NAME_2 "AT&T"
+#define AUTO_REGISTRATION_WAIT_MS 10000
+#define MANUAL_REGISTRATION_CMD_MS 15000
+#define MANUAL_REGISTRATION_WAIT_MS 20000
 
 // Ceiling for one wake cycle. The wait loops shrink to fit it; an upload already
 // in flight is allowed to finish, so a wake can run a little past it. For short

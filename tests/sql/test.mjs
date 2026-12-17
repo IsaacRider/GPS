@@ -45,6 +45,27 @@ check(reply.live_seconds === 0 && reply.live_always === true,
 const count = (await db.query('select count(*)::int as n from public.locations')).rows[0].n;
 check(count === 1, 'report() inserted one row', String(count));
 
+// Every field the firmware can send must land in its own column.
+const fullReply = (await db.query(
+  "select public.report(device => 'full-test', fix => true, lat => 38.990116, lon => -94.382726, " +
+  "alt => 301.5, speed => 12.3, course => 88, hdop => 1.2, sats => 7, battery_v => 4.12, " +
+  "battery_pct => 91, rssi => -73, reported_at => now() - interval '10 minutes') as r"
+)).rows[0].r;
+check(fullReply.interval_minutes === 5, 'full report returns the settings', JSON.stringify(fullReply));
+const fullRow = (await db.query(
+  "select device, fix_valid, lat, lon, altitude_m, speed_kmh, course_deg, hdop, satellites, " +
+  "battery_v::float8 as battery_v, battery_pct, rssi_dbm, " +
+  "abs(extract(epoch from (recorded_at - (now() - interval '10 minutes')))) < 5 as time_ok " +
+  "from public.locations where device = 'full-test' order by id desc limit 1"
+)).rows[0];
+check(fullRow.fix_valid === true && Math.abs(fullRow.lat - 38.990116) < 1e-9 &&
+  Math.abs(fullRow.lon - (-94.382726)) < 1e-9 && Math.abs(fullRow.altitude_m - 301.5) < 1e-3 &&
+  Math.abs(fullRow.speed_kmh - 12.3) < 1e-3 && Math.abs(fullRow.course_deg - 88) < 1e-3 &&
+  Math.abs(fullRow.hdop - 1.2) < 1e-3 && fullRow.satellites === 7 &&
+  Math.abs(fullRow.battery_v - 4.12) < 1e-6 && fullRow.battery_pct === 91 &&
+  fullRow.rssi_dbm === -73 && fullRow.time_ok === true,
+  'every report field is stored in its column', JSON.stringify(fullRow));
+
 // What the interval email does: set the rate and clear every live field.
 await db.query(
   "update public.settings set interval_minutes = 30, live_always = false, live_until = null, live_request_minutes = 0 where id = 1"
