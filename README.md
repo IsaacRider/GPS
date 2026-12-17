@@ -7,13 +7,15 @@ live with an interval. Email `locate` to ask where it is, `interval 15` to
 change the check-in rate (any whole number from 5 minutes to one day), and
 `live` for a 30-minute live window later.
 
-For the complete parts list, wiring, and assembly steps, see
-[BUILD.md](BUILD.md). The 3D-print box files are still being finished.
+For the complete parts list, wiring, assembly steps, and 3D-print box files,
+see [BUILD.md](BUILD.md). The box print file is
+[`hardware/box/gps_tracker_box.3mf`](hardware/box/gps_tracker_box.3mf).
 
 This repository contains the build guide and the software:
 
 ```
-BUILD.md                 Parts list, wiring, and assembly steps
+BUILD.md                 Parts list, wiring, assembly steps, and box files
+hardware/box/            3MF box file, preview, and generator script
 firmware/tracker/        Arduino sketch for the board (no extra libraries)
 supabase/schema.sql      Database tables, access rules, and the ingest function
 apps_script/             Google Apps Script: email commands and the 24 h alert
@@ -365,8 +367,10 @@ Do these in order; each one tests a different link in the chain.
    You should get the alert email. Let the tracker report again (or set
    `last_fix_at` back) and run `hourlyCheck` once more: you get the “back
    online” email. Set `alert_hours` back to 24.
-7. **Enclosure** — GPS antenna facing up, nothing metal above it, battery
-   secured, cable strain-relieved. Then mount it.
+7. **Enclosure** — print `hardware/box/gps_tracker_box.3mf` (BUILD section 4),
+   then check that the GPS antenna faces up, nothing metal is above it, the
+   battery is secured, the cables are strain-relieved, and the snap lid closes
+   without pinching a wire. Then mount it.
 
 ---
 

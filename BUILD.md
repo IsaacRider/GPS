@@ -5,9 +5,9 @@ how to put it together. The firmware and online setup are in
 [README.md](README.md). This guide covers the hardware and points to the README
 for the software steps.
 
-The 3D-print files for the box are not finished yet. They are not included in
-this update, and neither is the final fastener list. Everything else needed to
-build the tracker is below.
+The 3D-print box files are in `hardware/box/`. The box snaps together and
+needs no screws or other fasteners. Its sizes, print settings, and fit notes
+are in section 4.
 
 ---
 
@@ -21,11 +21,11 @@ build the tracker is below.
 | Nano SIM with LTE data | 1 | An activated Hologram Hyper IoT SIM, or another data SIM that covers your area. | The board uses a **Nano SIM**, not a Micro SIM. The firmware APN is `hologram`. In the US it tries T-Mobile LTE (`310260`) and then AT&T LTE (`310410`) if auto selection fails. For another carrier, edit the APN and fallback networks in `firmware/tracker/config.h`. |
 | Single-cell Li-ion or Li-Po battery | 1 | 3.7 V nominal, 4.2 V maximum. The pack in this build is a 10,000 mAh (37 Wh) Li-Po pouch marked `1160100`, about 11 × 60 × 100 mm. A simpler option is one 18650 Li-ion cell in the onboard holder. | The battery is not included with the board. Do not use a 2-cell pack, LiFePO4, or any pack that charges above 4.2 V. See **Battery options** in section 2 for the connection. |
 
-### Pending part
+### Part to print
 
-| Part | Qty | Status |
-| --- | --- | --- |
-| 3D-printed box and lid | 1 | **Not ready yet.** The files, print settings, and any fasteners or mounting hardware it needs will be added after the box model is finished. See section 4. |
+| Part | Qty | File | Notes |
+| --- | --- | --- | --- |
+| Box base and snap lid | 1 set | `hardware/box/gps_tracker_box.3mf` | Two same-size outer shells, 63.5 × 127.0 × 19.05 mm each. The lid is full size, not a small cover. Base snap tongues stand inside the lid. No fasteners. See section 4. |
 
 ### Included with the Q425 board
 
@@ -45,10 +45,12 @@ The SIM card and the battery are **not** included with the board.
 
 | Item | Qty | Notes |
 | --- | --- | --- |
+| 3D-printing filament, PLA or PETG | about 40 g | One box set at 0.2 mm layers, 3 walls, and 20% infill. Print both halves in the same material. Slice the 3MF to check your printer's exact amount. |
 | Flexible hookup wire, 20–22 AWG | As needed | Red and black, about 10 cm. Only needed if the battery pack has no leads or the leads are too short. Do not solder to bare cell tabs. |
 | Heat-shrink tube | As needed | 2–3 mm size. Cover any soldered battery joints so they cannot short. |
-| Battery disconnect for a `V_BAT` pack | 1 | A 2-pin connector, service hatch, or inline switch rated for at least 2 A. Needed only if you use a pouch pack and want to turn it off after the box is closed. See **Battery options** in section 2. |
-| Thin double-sided foam tape or small cable ties | As needed | Hold the battery and route the antenna cables. Do not cover the GPS ceramic face or pull the U.FL plugs. Use the mounts in the box if it has them. |
+| Battery disconnect for a `V_BAT` pack | 1 | A 2-pin connector or inline switch rated for at least 2 A. Needed only if you use a pouch pack and want to turn it off; put it where you can reach it when the lid is open. The printed box has no switch hatch. See **Battery options** in section 2. |
+| Small cable ties (zip ties) | 6–12 | Up to 3.6 mm wide. Thread them through the 12 eyelets in the box to hold the battery, board, GPS patch, and cables. See section 4. |
+| Thin double-sided foam tape | As needed | Optional. Use it to stop the battery from sliding or to help hold the GPS patch. Do not cover the GPS ceramic face. |
 | Optional 1000 µF electrolytic capacitor | 1 | 10 V or higher. Fit across battery + and − near the board only if the board resets when the modem transmits. See README section 9. |
 
 ### Tools and software
@@ -60,8 +62,8 @@ The SIM card and the battery are **not** included with the board.
 | 5 V USB-A power source | Rated for at least 2 A peak for bench tests and charging. A computer USB-A port works for flashing and serial logs. |
 | Multimeter | Check battery voltage and polarity before you connect the pack. |
 | Soldering iron, solder, wire strippers, heat gun | Only if you wire a pouch pack to `V_BAT` and `GND`. Use a fine tip and keep the heat brief. |
-| Small screwdriver and tweezers | For any case fasteners and the small U.FL antenna plugs. |
-| 3D printer or print service | For the box files when they are added. |
+| Tweezers | For the small U.FL antenna plugs. The box needs no screws or other fasteners. |
+| 3D printer or print service | FDM printer with a 0.4 mm nozzle, PLA or PETG, and a bed at least 150 × 140 mm to print both halves together. A 130 × 130 mm bed can print one half at a time. See section 4. |
 
 ### Online services
 
@@ -82,6 +84,8 @@ The SIM card and the battery are **not** included with the board.
 * A solar panel. It is not part of this build.
 * Any Arduino libraries. The sketch uses only the ESP32 core.
 * Soldered headers. The 2 × 16-pin headers included with the board are not needed.
+* Case screws, magnets, or other fasteners. The printed box snaps together; use
+  small cable ties for the parts inside.
 
 ---
 
@@ -110,7 +114,7 @@ the same time.
 | Option | Connection | How to turn it off |
 | --- | --- | --- |
 | 18650 cell in the onboard holder | Put one 18650 cell in the holder with + to + and − to −. | The board switch turns battery power on and off. |
-| Pouch pack on `V_BAT` (pack in this build) | Wire the pack's + lead to the `V_BAT` pin and the − lead to a `GND` pin. Keep the leads short, add strain relief, and cover the joints with heat-shrink. | The board switch is bypassed. Use a 2-pin connector, inline switch, or service hatch so you can disconnect the pack. |
+| Pouch pack on `V_BAT` (pack in this build) | Wire the pack's + lead to the `V_BAT` pin and the − lead to a `GND` pin. Keep the leads short, add strain relief, and cover the joints with heat-shrink. | The board switch is bypassed. Use a 2-pin connector or inline switch inside the box so you can disconnect the pack when you open the lid. |
 
 **Do not connect the battery to the PH2.0 solar socket.**
 
@@ -209,45 +213,112 @@ to maintain. Do them in this order:
 
 ### Step 6: Fit the box and run a final test
 
-When the box files are ready, fit the tracker as described in section 4. Then
-take the closed box outside and wait 1–2 minutes. Confirm new live rows with
-`fix_valid = true` and the correct position. End live tracking and set the normal
-interval before you store or carry the tracker.
+Print the box from `hardware/box/gps_tracker_box.3mf` and fit the tracker as
+described in section 4. Then take the closed box outside and wait 1–2 minutes.
+Confirm new live rows with `fix_valid = true` and the correct position. End live
+tracking and set the normal interval before you store or carry the tracker.
 
 ---
 
-## 4. Box files (pending)
+## 4. Box files
 
-The 3D-print model for the box is not finished. Its files, print settings, and
-any fasteners or mounting hardware will be added in the next update. When they
-are added, this section will show where each file goes and how the parts fit.
+The box is a two-piece snap-close case. The files are in `hardware/box/`:
 
-Use these sizes to check the fit:
-
-| Part | Size |
+| File | What it is |
 | --- | --- |
-| T-A7670G R2 board | 111 × 34 × 19 mm; four 2 mm mounting holes |
-| 10,000 mAh Li-Po pack | about 11 × 60 × 100 mm; measure your pack |
-| Active GPS patch | 25 × 25 × 6.5 mm; cable 58 mm |
-| LTE antenna | Thin FPC antenna |
+| `gps_tracker_box.3mf` | Print file with two objects, `Base` and `Lid`, laid out open-side up. |
+| `preview.png` | Picture of the closed box and the print layout. |
+| `make_box.py` | Script that makes the 3MF. It needs Python with `manifold3d` and `numpy`. Edit it to change a size or clearance. |
 
-Fit rules for the box:
+The files were checked in software: the 3MF reads with no errors, both parts
+are watertight and manifold, and a slicer accepts both parts. A physical test
+print is still needed to confirm the snap feel on your printer.
 
-1. Mount the board on the four 2 mm mounting holes or on plastic standoffs. Do
-   not let the back of the board rest on metal or on the battery.
-2. Secure the battery so it cannot move or be crushed. Do not press sharp parts
-   into the pouch.
-3. Make the battery switch reachable for an 18650 build. For a `V_BAT` pack, make
-   its 2-pin connector, inline switch, or service hatch reachable so you can
-   disconnect the pack.
-4. Put the GPS patch against the top of the box with the ceramic face toward
-   the sky. Keep metal screws, foil, carbon-filled parts, the LTE antenna, and
-   the battery out of the space above it. The lid over the antenna must not be
-   metal.
-5. Keep the LTE antenna flat and away from the GPS patch and the battery.
-6. Route both antenna cables in gentle curves. Keep the U.FL plugs seated and
-   add strain relief so pulling the case cannot pull the plugs.
-7. Leave the USB-C port reachable for charging and service.
+### Size and features
+
+| Item | Size or detail |
+| --- | --- |
+| Closed outside size | 63.5 × 127.0 × 38.1 mm (2.5 × 5 × 1.5 in), W × H × T |
+| Base and lid | The two outer shells are the same size: 63.5 × 127.0 × 19.05 mm each. The lid is full size, not a small cover. The base's snap tongues stand up inside the lid, so the base is 25.8 mm tall when printed. |
+| Inside space | 61.1 × 123.8 × 34.9 mm (W × H × T), before eyelets and snap parts |
+| Walls | 1.2 mm on the long sides, 1.6 mm on the ends, 1.6 mm floors |
+| Snap close | 4 spring tongues on the base, 2 at each 5 in end, click into 4 grooves inside the lid. 2 guide ribs line up the lid. The bumps sit near the tongue tips, so the tips flex about 0.25 mm to snap. |
+| Fasteners | None. No screws, magnets, or threaded inserts. |
+| Zip-tie eyelets | 12 total: 6 on the base floor and 6 on the lid floor. Each slot is 4.4 × 2.4 mm and fits small cable ties up to 3.6 mm wide. |
+| Water resistance | No. The box is not sealed. Keep it out of rain, or put it in a waterproof bag. |
+
+The base eyelets are in two rows of three, near the two ends. They leave
+111.6 mm of clear floor between the rows, enough for the 111 mm board. The lid
+eyelets are also in two rows of three; they hang down near the ends when the lid
+is closed. Keep parts and wires clear of the end strips, or use the eyelets to
+hold them.
+
+To hold a part, thread a cable tie through two eyelets at opposite ends of the
+part, run it over the part, and close the tie. You can also loop a tie through
+one eyelet to anchor a cable. The slots sit 5 mm from the floor, so leave a few
+mm beside each eyelet for the tie to bend.
+
+### Print the box
+
+Both halves print open-side up with no supports. The 3MF places them side by
+side with a 9 mm gap. The values below are a good starting point:
+
+| Setting | Value |
+| --- | --- |
+| Printer | FDM, 0.4 mm nozzle |
+| Material | PLA or PETG. Print both halves in the same material. |
+| Layer height | 0.2 mm |
+| Walls (perimeters) | 3 |
+| Infill | 15–20% |
+| Supports | None |
+| Bed | At least 150 × 140 mm for both halves together, or 130 × 130 mm for one half at a time |
+| Filament | About 40 g for the set at 3 walls and 20% infill; slice the 3MF to check your printer |
+
+### Fit and assembly
+
+1. Print both halves and test the snap before you load the electronics. Press
+   the lid straight down until all four tongues click. Open it by pulling the
+   two halves apart at a corner or along the seam.
+2. The snap fit assumes a well-tuned printer. If it is too tight, lightly sand
+   the bumps or the grooves. If it is too loose, put a strip of thin tape in
+   each groove. To change the fit in the model, edit `BUMP_TIP_Y` or
+   `GROOVE_DEPTH` in `make_box.py` and run it again.
+3. Mount the board and battery with small cable ties through the eyelets or
+   with thin foam tape. The box has no screw standoffs. Do not let metal parts
+   press into the battery pouch.
+4. Keep the battery and board clear of the seam and the lid eyelets. Check that
+   no wire is pinched when the lid clicks shut.
+5. For a pouch pack, put its 2-pin connector or inline switch where you can
+   reach it when the lid is open. The box has no separate switch hatch. An
+   18650 build uses the switch on the board.
+6. The box has no USB-C port cutout. Open the snap lid to reach the USB-C port,
+   the battery connector, or the board switches. Check that the antenna cables
+   and battery leads move freely when the lid opens.
+7. Put the GPS patch against a plastic face with the ceramic side toward the
+   sky: the lid is a good place. Hold it with a cable tie or thin foam tape. Do
+   not put metal screws, foil, carbon-filled parts, or the LTE antenna above
+   the ceramic face.
+8. Keep the LTE antenna flat and away from the GPS patch and the battery. Route
+   both antenna cables in gentle curves. Keep the U.FL plugs seated and add
+   strain relief so a pulled cable cannot pull a plug.
+
+### Check the fit before printing
+
+The inside height is 34.9 mm. This matters because the Q425 board is 19 mm thick
+and the 10,000 mAh pouch pack is about 11 mm thick:
+
+* **Board with an 18650 cell:** the board and cell are one 19 mm thick unit, so
+  there is room above it for the other parts.
+* **Board stacked on the pouch pack:** the stack is about 30 mm, which leaves
+  about 4.9 mm. The GPS patch is 6.5 mm thick, so it will not fit in that same
+  stack. The board (34 mm wide) and GPS patch (25 mm wide) fit side by side in
+  the 61.1 mm inside width with 2.1 mm to spare, so put the patch beside the
+  board where the pack leaves room. Dry-fit your parts first.
+* If your pack or board is thicker than these sizes, change `T` (and `HALF`) in
+  `make_box.py` before you print. The outside size changes with it.
+
+The box keeps the same 2.5 × 5 × 1.5 in outside size that was requested. Check
+your parts against the inside sizes above before you print.
 
 ---
 
@@ -264,6 +335,10 @@ Fit rules for the box:
       git.
 - [ ] Battery-only test produced a row with `fix_valid = true` and lat/lon.
 - [ ] Live tracking was ended and a normal interval plus 24 h alert were set.
+- [ ] Box is printed from `hardware/box/gps_tracker_box.3mf`; both halves use
+      the same material, and the snap closes and opens without forcing.
+- [ ] Battery, board, and GPS patch are held with cable ties or tape; no wire
+      is pinched at the seam; the GPS ceramic face points up under plastic.
 - [ ] Box rules in section 4 are met, and the final outdoor test produced
       correct live rows.
 
